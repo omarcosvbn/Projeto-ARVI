@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 726448046776245063}
   - component: {fileID: 71372087575925723}
   - component: {fileID: 317221691256922830}
+  - component: {fileID: 4100}
   - component: {fileID: 5662678071158634}
   m_Layer: 0
   m_Name: EnemyRacer
@@ -69,6 +70,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   maxHealth: 50
+  points: 150
+  contactRadius: 2
   deathEffect: {fileID: 5289497092939588711, guid: 0620f0877e5fe38183faac572f564652, type: 3}
   onDeath:
     m_PersistentCalls:
@@ -87,6 +90,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PathFollower
   speed: 26
   turnSpeed: 8
+--- !u!114 &4100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 657784056809477415}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 336b907a0f86a545a8050f4ea2780f46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyShooter
+  bulletCount: 3
+  spread: 16
+  interval: 4
+  minDistance: 25
 --- !u!1001 &596762460608250326
 PrefabInstance:
   m_ObjectHideFlags: 0

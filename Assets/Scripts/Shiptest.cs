@@ -2,26 +2,35 @@ using UnityEngine;
 
 public class Shiptest : MonoBehaviour {
     [SerializeField] private Transform movementStick;
-    [SerializeField, Range(0f, 180f)] private float maxStickAngle = 30f;
-    [SerializeField, Min(0f)] private float speed = 2f;
+    [SerializeField, Range(1f, 180f)] private float maxStickAngle = 10f;
+    [SerializeField, Min(0.1f)] private float speed = 22f;
+    [SerializeField, Min(0f)] private float acceleration = 45f;
     [SerializeField] private Transform leftWall;
     [SerializeField] private Transform rightWall;
 
-    private void Update() {
-        if (movementStick == null || maxStickAngle <= 0f) {
-            return;
-        }
+    private float velocity;
 
-        float stickAngle = -Mathf.DeltaAngle(0f, movementStick.localEulerAngles.z);
-        float horizontalInput = Mathf.Clamp(stickAngle / maxStickAngle, -1f, 1f);
-        transform.Translate(Vector3.right * horizontalInput * speed * Time.deltaTime, Space.World);
+    // -1 is full speed left, 1 is full speed right
+    public float SpeedRatio => velocity / speed;
 
+    public void ResetPosition() {
+        velocity = 0f;
         Vector3 position = transform.position;
-        position.x = Mathf.Clamp(position.x, leftWall.position.x, rightWall.position.x);
+        position.x = 0f;
         transform.position = position;
     }
 
-    private void OnValidate() {
-        maxStickAngle = Mathf.Clamp(maxStickAngle, 0f, 180f);
+    void Update() {
+        float stickAngle = -Mathf.DeltaAngle(0f, movementStick.localEulerAngles.z);
+        float input = Mathf.Clamp(stickAngle / maxStickAngle, -1f, 1f);
+        velocity = Mathf.MoveTowards(velocity, input * speed, acceleration * Time.deltaTime);
+
+        Vector3 position = transform.position;
+        float targetX = position.x + velocity * Time.deltaTime;
+        position.x = Mathf.Clamp(targetX, leftWall.position.x, rightWall.position.x);
+        if (position.x != targetX) {
+            velocity = 0f;
+        }
+        transform.position = position;
     }
 }

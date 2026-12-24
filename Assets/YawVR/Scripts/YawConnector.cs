@@ -2,34 +2,30 @@ using UnityEngine;
 using YawVR;
 
 public class YawConnector : MonoBehaviour {
-    [SerializeField] private Transform vehicle;
-    [SerializeField] private float rollPerSpeed = 5f;
+    [SerializeField] private Shiptest ship;
+    [SerializeField] private Transform cockpit;
     [SerializeField] private float maxRoll = 15f;
     [SerializeField] private float rollSmoothing = 5f;
-    [SerializeField] private float pitchReturn = 4f;
+    [SerializeField, Range(1, 100)] private int vibrationHz = 20;
 
-    private Vector3 lastPosition;
     private float roll;
-    private float pitch;
+    private int vibration;
+    private float vibrationEnd;
 
-    public void Kick(float angle) {
-        pitch = Mathf.Max(pitch, angle);
-    }
-
-    void Start() {
-        lastPosition = vehicle.position;
+    public void Vibrate(int strength, float duration) {
+        vibration = strength;
+        vibrationEnd = Time.time + duration;
     }
 
     void Update() {
-        Vector3 velocity = (vehicle.position - lastPosition) / Time.deltaTime;
-        lastPosition = vehicle.position;
+        roll = Mathf.Lerp(roll, -ship.SpeedRatio * maxRoll, rollSmoothing * Time.deltaTime);
+        Vector3 tilt = new Vector3(0f, 0f, roll);
 
-        // Bank into the direction of sideways movement
-        float sideSpeed = Vector3.Dot(velocity, vehicle.right);
-        float targetRoll = Mathf.Clamp(-sideSpeed * rollPerSpeed, -maxRoll, maxRoll);
-        roll = Mathf.Lerp(roll, targetRoll, rollSmoothing * Time.deltaTime);
-        pitch = Mathf.Lerp(pitch, 0f, pitchReturn * Time.deltaTime);
+        YawController.Instance.Tracker.SetRotation(ship.transform.eulerAngles + tilt);
+        YawController.Instance.SetVibration(Time.time < vibrationEnd ? vibration : 0, vibrationHz);
 
-        YawController.Instance.Tracker.SetRotation(vehicle.eulerAngles + new Vector3(-pitch, 0f, roll));
+        // Without the chair the player's body stays level, so the cockpit does too
+        bool chairMoving = YawController.Instance.State >= ControllerState.Connected;
+        cockpit.localRotation = chairMoving ? Quaternion.Euler(tilt) : Quaternion.identity;
     }
 }

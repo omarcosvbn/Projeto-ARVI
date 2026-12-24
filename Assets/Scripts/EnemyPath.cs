@@ -4,7 +4,10 @@ public class EnemyPath : MonoBehaviour {
     public int Count => transform.childCount;
 
     public Vector3 GetPoint(int index) {
-        return transform.GetChild(index).position;
+        // Every enemy flies at the player's height
+        Vector3 point = transform.GetChild(index).position;
+        point.y = 0f;
+        return point;
     }
 
     void OnDrawGizmos() {

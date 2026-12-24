@@ -6,6 +6,8 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace YawVR {
@@ -30,6 +32,7 @@ namespace YawVR {
         private TcpClient tcp = new TcpClient();
         private IPEndPoint deviceEndPoint;
         private float nextHeartbeat;
+        private string buzzer = "V[0,0,0,0]";
 
         void Awake() {
             Instance = this;
@@ -44,9 +47,21 @@ namespace YawVR {
             var broadcast = new IPEndPoint(IPAddress.Broadcast, DevicePort);
             while (true) {
                 if (State == ControllerState.Disconnected) {
-                    udp.Send(call, call.Length, broadcast);
+                    Discover(call, broadcast);
                 }
                 yield return new WaitForSeconds(1);
+            }
+        }
+
+        public void SetVibration(int strength, int hz) {
+            buzzer = strength > 0 ? $"V[{strength},{strength},{strength},{hz}]" : "V[0,0,0,0]";
+        }
+
+        void Discover(byte[] call, IPEndPoint broadcast) {
+            try {
+                udp.Send(call, call.Length, broadcast);
+            } catch (SocketException e) {
+                Debug.Log(e.Message);
             }
         }
 
@@ -61,7 +76,7 @@ namespace YawVR {
             if (State < ControllerState.Connected) {
                 return;
             }
-            var message = $"Y[{Format(orientation.yaw)}]P[{Format(orientation.pitch)}]R[{Format(orientation.roll)}]V[0,0,0,0]F[0,0]";
+            var message = $"Y[{Format(orientation.yaw)}]P[{Format(orientation.pitch)}]R[{Format(orientation.roll)}]{buzzer}F[0,0]";
             var data = Encoding.ASCII.GetBytes(message);
             udp.Send(data, data.Length, deviceEndPoint);
         }
@@ -79,24 +94,31 @@ namespace YawVR {
         }
 
         async void ReceiveUdp() {
-            try {
-                while (true) {
-                    var result = await udp.ReceiveAsync();
-                    var message = Encoding.ASCII.GetString(result.Buffer);
-                    if (message.StartsWith("YAWDEVICE")) {
-                        var parts = message.Split(';');
-                        if (State == ControllerState.Disconnected && parts[4] == "AVAILABLE") {
-                            Connect(result.RemoteEndPoint.Address, int.Parse(parts[3]));
-                        }
-                    } else {
-                        var yaw = Regex.Match(message, @"Y\[(-?[0-9.]+)\]");
-                        if (yaw.Success) {
-                            DeviceYaw = float.Parse(yaw.Groups[1].Value, CultureInfo.InvariantCulture);
-                        }
-                    }
+            CancellationToken destroyed = destroyCancellationToken;
+            while (!destroyed.IsCancellationRequested) {
+                try {
+                    HandleUdp(await udp.ReceiveAsync());
+                } catch (Exception e) when (!destroyed.IsCancellationRequested) {
+                    Debug.Log(e.Message);
+                    await Task.Delay(1000);
+                } catch (Exception) {
+                    // The socket was closed because this object was destroyed
                 }
-            } catch (Exception e) {
-                Debug.Log(e.Message);
+            }
+        }
+
+        void HandleUdp(UdpReceiveResult result) {
+            var message = Encoding.ASCII.GetString(result.Buffer);
+            if (message.StartsWith("YAWDEVICE")) {
+                var parts = message.Split(';');
+                if (State == ControllerState.Disconnected && parts[4] == "AVAILABLE") {
+                    Connect(result.RemoteEndPoint.Address, int.Parse(parts[3]));
+                }
+            } else {
+                var yaw = Regex.Match(message, @"Y\[(-?[0-9.]+)\]");
+                if (yaw.Success) {
+                    DeviceYaw = float.Parse(yaw.Groups[1].Value, CultureInfo.InvariantCulture);
+                }
             }
         }
 

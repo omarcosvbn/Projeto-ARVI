@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 550286144920191774}
   - component: {fileID: 32100752058500718}
   - component: {fileID: 584127572883469239}
+  - component: {fileID: 4100}
   - component: {fileID: 208339628428975804}
   m_Layer: 0
   m_Name: EnemySpeeder
@@ -69,6 +70,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   maxHealth: 100
+  points: 100
+  contactRadius: 2
   deathEffect: {fileID: 5289497092939588711, guid: 0620f0877e5fe38183faac572f564652, type: 3}
   onDeath:
     m_PersistentCalls:
@@ -87,6 +90,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PathFollower
   speed: 20
   turnSpeed: 8
+--- !u!114 &4100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 880846605923287406}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 336b907a0f86a545a8050f4ea2780f46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyShooter
+  bulletCount: 1
+  spread: 0
+  interval: 3
+  minDistance: 25
 --- !u!1001 &140745876342914104
 PrefabInstance:
   m_ObjectHideFlags: 0
